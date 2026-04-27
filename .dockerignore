@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.local
+**/.env.*.local
+**/.vite
+**/.turbo
+**/coverage
+**/postgres-data
+**/data/photos
+**/.git
+**/.github
+**/Dockerfile
+**/.dockerignore
+**/*.tsbuildinfo

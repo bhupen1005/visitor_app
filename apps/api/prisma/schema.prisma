@@ -1,0 +1,148 @@
+// Prisma schema for the visitor app.
+// v1 ships every table here. Fields marked "// v2" are nullable placeholders
+// so v2 features (pre-reg, ID capture, vehicle, signature, multi-location, etc.)
+// can land without a follow-up migration.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  RECEPTION
+  EMPLOYEE
+  ADMIN
+}
+
+enum VisitPurpose {
+  MEETING
+  INTERVIEW
+  DELIVERY
+  VENDOR
+  OTHER
+}
+
+enum VisitStatus {
+  CHECKED_IN
+  CHECKED_OUT
+}
+
+enum CheckinSource {
+  KIOSK
+  STAFF
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  role         Role
+  twoFASecret  String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  invitedById  String?
+  invitedBy    User?    @relation("Invites", fields: [invitedById], references: [id])
+  invitedUsers User[]   @relation("Invites")
+
+  hostedVisits   Visit[]        @relation("Host")
+  checkedInVisits Visit[]       @relation("CheckedInBy")
+  refreshTokens  RefreshToken[]
+  emailTokens    EmailToken[]
+
+  @@index([role, isActive])
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedById String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Visit {
+  id              String        @id @default(uuid())
+  // visitor snapshot (visitors are not user accounts)
+  visitorName     String
+  visitorPhone    String
+  visitorEmail    String?
+  visitorCompany  String?
+  // host
+  hostId          String
+  host            User          @relation("Host", fields: [hostId], references: [id])
+  purpose         VisitPurpose
+  notes           String?
+  // photo
+  photoConsent    Boolean       @default(false)
+  photoPath       String?       // relative to PHOTO_ROOT, null if visitor declined
+  // lifecycle
+  status          VisitStatus   @default(CHECKED_IN)
+  checkedInAt     DateTime      @default(now())
+  checkedInBy     CheckinSource
+  checkedInByUserId String?
+  checkedInByUser   User?       @relation("CheckedInBy", fields: [checkedInByUserId], references: [id])
+  checkedOutAt    DateTime?
+  checkedOutBy    String?       // userId or 'auto'
+  // v2 placeholders
+  preRegistrationId String?     // v2
+  idDocumentPath    String?     // v2
+  idDocumentNumber  String?     // v2
+  vehiclePlate      String?     // v2
+  ndaSignaturePath  String?     // v2
+  healthDeclaration Json?       // v2
+  locationId        String?     // v2 multi-location
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, checkedInAt])
+  @@index([hostId, checkedInAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String   // 'visit.create', 'visit.checkout', 'photo.view', 'user.invite', etc.
+  entity    String   // 'visit', 'user'
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+}
+
+model EmailToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    String    // 'invite' | 'reset'
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+model PendingUpload {
+  id         String   @id @default(uuid())
+  filePath   String   // relative to PHOTO_ROOT
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([expiresAt])
+}

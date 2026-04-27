@@ -1,0 +1,63 @@
+# Local dev + production stack.
+# For dev: `docker compose -f infra/docker-compose.yml up -d db`
+# For full stack: `docker compose -f infra/docker-compose.yml up -d`
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: visitorapp
+      POSTGRES_PASSWORD: visitorapp
+      POSTGRES_DB: visitorapp
+    # Host port shifted to 5433 to avoid clashing with a host-installed Postgres on 5432.
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U visitorapp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://visitorapp:visitorapp@db:5432/visitorapp
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set in .env}
+      MAILER_DRIVER: ${MAILER_DRIVER:-console}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-Visitor App <noreply@example.com>}
+      PHOTO_ROOT: /var/lib/visitorapp/photos
+      SIGNED_URL_SECRET: ${SIGNED_URL_SECRET:?set in .env}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost}
+    volumes:
+      - ./photos:/var/lib/visitorapp/photos
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_BRAND_PRIMARY: ${VITE_BRAND_PRIMARY:-#0f172a}
+        VITE_BRAND_ON_PRIMARY: ${VITE_BRAND_ON_PRIMARY:-#ffffff}
+        VITE_BRAND_LOGO_URL: ${VITE_BRAND_LOGO_URL:-/favicon.svg}
+    restart: unless-stopped
+    depends_on:
+      - api
+    # Host port 8080; switch to 443 + certbot in real deployment.
+    ports:
+      - "8080:80"

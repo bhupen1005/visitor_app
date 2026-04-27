@@ -1,0 +1,43 @@
+{
+  "app.name": "Visitor App",
+  "auth.signIn": "Sign in",
+  "auth.signOut": "Sign out",
+  "auth.email": "Email",
+  "auth.password": "Password",
+  "auth.forgotPassword": "Forgot password?",
+  "auth.invalidCredentials": "Invalid email or password",
+
+  "nav.checkIn": "Check in",
+  "nav.visits": "Visits",
+  "nav.users": "Users",
+  "nav.audit": "Audit",
+  "nav.myVisitors": "My visitors",
+
+  "kiosk.welcome.title": "Welcome",
+  "kiosk.welcome.body": "Tap below to check in for your visit.",
+  "kiosk.welcome.start": "Start check-in",
+  "kiosk.steps.visitorTitle": "Your details",
+  "kiosk.steps.hostTitle": "Who are you here to see?",
+  "kiosk.steps.purposeTitle": "Why are you visiting?",
+  "kiosk.steps.photoTitle": "Optional photo",
+  "kiosk.steps.reviewTitle": "Confirm your details",
+  "kiosk.steps.next": "Next",
+  "kiosk.steps.back": "Back",
+  "kiosk.review.submit": "Check in",
+  "kiosk.confirmation.title": "You're checked in",
+  "kiosk.confirmation.notified": "{{hostName}} has been notified.",
+  "kiosk.confirmation.autoReset": "This screen will reset in 10 seconds.",
+
+  "visits.search": "Search",
+  "visits.statusFilter": "Status",
+  "visits.statusIn": "Currently in",
+  "visits.statusOut": "Checked out",
+  "visits.statusAll": "All",
+  "visits.checkout": "Check out",
+
+  "purpose.MEETING": "Meeting",
+  "purpose.INTERVIEW": "Interview",
+  "purpose.DELIVERY": "Delivery",
+  "purpose.VENDOR": "Vendor",
+  "purpose.OTHER": "Other"
+}
